@@ -155,8 +155,7 @@ export default function AppShell() {
     return () => window.clearTimeout(timer);
   }, [authExpiresAt]);
   const authenticate = async () => {
-    if (zaloIdentity && authExpiresAt > Date.now()) return true;
-    if (authentication.current) return false;
+    if ((zaloIdentity && authExpiresAt > Date.now()) || authentication.current) return;
     authentication.current = true;
     setAuthPending(true);
     setAuthError("");
@@ -167,10 +166,8 @@ export default function AppShell() {
       setAuthExpiresAt(Date.now() + 15 * 60 * 1000);
       setAuthMessage(identity.phoneNotice || "");
 
-      return true;
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "Chưa thể lưu thông tin Zalo. Vui lòng thử lại.");
-      return false;
     } finally {
       authentication.current = false;
       setAuthPending(false);
@@ -263,15 +260,7 @@ export default function AppShell() {
     scroller()?.scrollTo(0, pendingScroll.current);
   }, [screens, activeTab]);
 
-  const navigationAttempt = useRef(0);
-  const navigate = async (tab: NavigationTab) => {
-    const needsIdentity = features.zaloAuthentication && (tab === "profile" || tab === "register") && !sourceData?.isDemo;
-    if (needsIdentity && authentication.current) return;
-    const attempt = ++navigationAttempt.current;
-    if (needsIdentity && !await authenticate()) return;
-    if (attempt !== navigationAttempt.current) return;
-    setAuthError("");
-    if (!needsIdentity) setAuthMessage("");
+  const navigate = (tab: NavigationTab) => {
     setContactOpen(false);
     pendingScroll.current = 0;
     scrollHistory.current = [];
@@ -288,7 +277,6 @@ export default function AppShell() {
     setScreens((current) => [...current, screen]);
   };
   const openMemberDirectory = (scope: MemberDirectoryScope) => {
-    navigationAttempt.current++;
     openScreen({ kind: "member-directory", scope });
   };
   const goBack = () => {
@@ -374,7 +362,7 @@ export default function AppShell() {
     }
     if (screen?.kind === "member-directory") return <MembersPage key={screen.scope} data={data} scope={screen.scope} onBack={goBack} />;
     if (screen?.kind === "partner-detail") return <PartnerDetailPage partners={partners} contributionId={screen.contributionId} onBack={goBack} />;
-    if (screen?.kind === "policies") return <PoliciesPage onBack={goBack} />;
+    if (screen?.kind === "policies") return <PoliciesPage onBack={goBack} onContact={() => setContactOpen(true)} />;
     if (screen?.kind === "profile-edit") return <ProfileEditPage data={data} onBack={goBack} onSave={savePersonalProfile} />;
     if (screen?.kind === "notification") {
       const notification = notifications.find((notice) => notice.id === screen.notificationId);
@@ -405,8 +393,8 @@ export default function AppShell() {
       case "register": return <RegisterPage data={data} onBack={() => navigate("home")} />;
       case "members": return <MembersPage data={data} onBack={() => navigate("home")} />;
       case "notifications": return <NotificationsPage data={{ ...data, notifications }} onBack={() => navigate("home")} onOpenNotification={openNotification} onMarkAllRead={markAllNotificationsRead} storageMessage={[notificationStorageMessage, publicNoticeError, registrationNoticeError, eventUpdatesError, tradeNoticeError].filter(Boolean).join(" ")} />;
-      case "profile": return <ProfilePage onSupport={(action) => action === "policies" ? openScreen({kind:"policies"}) : openScreen({kind:"utility",id:action})} data={data} onBack={() => navigate("home")} onEdit={() => { setProfileSaveMessage(""); openScreen({ kind: "profile-edit" }); }} saveMessage={profileSaveMessage} />;
-      case "home": return <HomePage onOpenWardMiniApp={() => void openWardMiniApp()} data={data} onOpenMemberDirectory={openMemberDirectory} onOpenContent={openContent} onOpenUtility={(id) => openScreen({ kind: "utility", id })} onOpenArticle={openArticle} contentCategory={homeCategory} onChangeCategory={setHomeCategory} />;
+      case "profile": return <ProfilePage onSupport={(action) => action === "policies" ? openScreen({kind:"policies"}) : openScreen({kind:"utility",id:action})} data={data} onBack={() => navigate("home")} onEdit={() => { setProfileSaveMessage(""); openScreen({ kind: "profile-edit" }); }} saveMessage={profileSaveMessage} onShareZaloProfile={features.zaloAuthentication && !data.isDemo ? authenticate : undefined} zaloProfilePending={authPending} zaloProfileError={authError} zaloProfileMessage={authMessage} />;
+      case "home": return <HomePage onOpenWardMiniApp={() => void openWardMiniApp()} data={data} onOpenRegistration={() => navigate("register")} onOpenMemberDirectory={openMemberDirectory} onOpenContent={openContent} onOpenUtility={(id) => openScreen({ kind: "utility", id })} onOpenArticle={openArticle} contentCategory={homeCategory} onChangeCategory={setHomeCategory} />;
     }
   };
   return (
@@ -416,9 +404,6 @@ export default function AppShell() {
         {miniAppOpening && <div className="data-status" role="status"><p>Đang mở Mini App UBND phường Tân Sơn…</p></div>}
         {eventUpdatesError && <div className="data-status" role="status"><p>{eventUpdatesError}</p></div>}
         {registrationNoticeError && <div className="data-status" role="status"><p>{registrationNoticeError}</p></div>}
-        {authPending && <div className="data-status" role="status"><p>Đang lưu tên và ảnh Zalo…</p></div>}
-        {authError && <div className="data-status" role="alert"><p>{authError} Chọn lại Cá nhân hoặc Đăng kí để thử lại.</p></div>}
-        {authMessage && !authPending && <div className="data-status" role="status"><p>{authMessage}</p></div>}
         {data && (loading || error) && <div className="data-status" role="status"><p>{error || "Đang cập nhật dữ liệu…"}</p>{error && <button type="button" className="primary-button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Thử lại</button>}</div>}
         {!data ? <div className="data-status" role="status"><p>{error || "Đang tải dữ liệu…"}</p>{error && <button type="button" className="primary-button" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>Thử lại</button>}</div> : renderPage()}
       </div>

@@ -75,7 +75,7 @@ test("support Zalo link uses the native WebView in Mini App", async (t) => {
   nativeFails = true;
   await link.props.onClick(click);
   assert.equal(intercepted, 2);
-  assert.deepEqual(navigations, [url]);
+  assert.deepEqual(navigations, []);
   assert.match(messages.at(-1), /0917545191/);
 });
 

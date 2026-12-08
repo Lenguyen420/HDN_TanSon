@@ -36,9 +36,13 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
 
 // Backend lưu ảnh dưới dạng uploads/... hoặc /uploads/..., ngoài prefix /api/v1.
 export function resolveApiImage(value?: string | null): string | null {
-  if (!value) return null;
-  const absoluteBase = new URL(apiBaseUrl, window.location?.origin).href;
-  return new URL(value, `${absoluteBase.replace(/\/api\/v1$/, "")}/`).href;
+  if (!value?.trim()) return null;
+  try {
+    const absoluteBase = new URL(apiBaseUrl, window.location?.origin).href;
+    return new URL(value, `${absoluteBase.replace(/\/api\/v1$/, "")}/`).href;
+  } catch {
+    return null;
+  }
 }
 
 export interface ApiData<T> { data: T; }

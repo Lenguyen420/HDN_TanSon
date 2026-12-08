@@ -9,6 +9,7 @@ import {
   type LocalGoPlace,
 } from "@/services/localgo";
 import { resolveApiImage } from "@/services/api";
+import { externalWebLink, externalWebLinksEnabled } from "@/services/web-links";
 const days = [
   "Chủ nhật",
   "Thứ hai",
@@ -40,6 +41,8 @@ export default function LocalGoDetail({
   const category =
     c.categories.find((item) => item.code === place.category)?.name ||
     place.category;
+  const website = externalWebLink(place.website);
+  const zalo = externalWebLink(place.zalo);
   return (
     <main className="utility-page localgo-page">
       <PageToolbar
@@ -56,15 +59,15 @@ export default function LocalGoDetail({
         <h1 className="localgo-place-title">{place.name}</h1>
         <p className="localgo-address">⌖ {place.address}</p>
         <p>{place.description}</p>
-        {!place.isSample && (
+        {!place.isSample && (externalWebLinksEnabled || place.phone) && (
           <div className="localgo-actions">
-            <button
+            {externalWebLinksEnabled && <button
               type="button"
               className="primary-button"
               onClick={() => void open(localGoDirections(place))}
             >
               Chỉ đường
-            </button>
+            </button>}
             {place.phone && (
               <a href={`tel:${place.phone.replace(/[^+0-9]/g, "")}`}>
                 Gọi liên hệ
@@ -107,17 +110,17 @@ export default function LocalGoDetail({
             ))}
           </section>
         )}
-        {(place.website || place.zalo) && (
+        {(website || zalo) && (
           <section className="localgo-section">
             <h2>Kết nối</h2>
             <div className="localgo-actions">
-              {place.website && (
-                <button type="button" onClick={() => void open(place.website!)}>
+              {website && (
+                <button type="button" onClick={() => void open(website)}>
                   Website
                 </button>
               )}
-              {place.zalo && (
-                <button type="button" onClick={() => void open(place.zalo!)}>
+              {zalo && (
+                <button type="button" onClick={() => void open(zalo)}>
                   Zalo
                 </button>
               )}

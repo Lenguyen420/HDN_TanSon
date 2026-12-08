@@ -4,6 +4,7 @@ import Home from "@/components/home";
 
 interface HomePageProps {
   data: AppData;
+  onOpenRegistration: () => void;
   onOpenMemberDirectory: (scope: MemberDirectoryScope) => void;
   onOpenContent: (category: ContentCategory) => void;
   onOpenUtility: (id: UtilityId) => void;

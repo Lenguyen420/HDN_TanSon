@@ -1,6 +1,7 @@
 import BusinessLicenseField from "./business-license-field";
 import { useRef, useState } from "react";
 import type { RegistrationData, RegistrationDraft } from "@/datas/types";
+import { privacySections, registrationPrivacyNotice } from "@/datas/privacy";
 import { clearRegistrationDraft, isRegistrationValid, readRegistrationDraft, registrationToday, submitRegistration } from "@/services/registration";
 import PersonalFields from "./personal-fields";
 import CompanyFields from "./company-fields";
@@ -57,7 +58,16 @@ export default function RegistrationForm({ registration }: RegistrationFormProps
         <CompanyFields draft={draft} onChange={updateDraft} companies={registration.companies} />
         <BusinessLicenseField value={draft.businessLicenseImage} onChange={businessLicenseImage=>updateDraft({businessLicenseImage})} onBusyChange={setImageBusy} />
       </fieldset>
-      <p className="register-draft-note" id="register-draft-note">Các trường có dấu <span aria-hidden="true">*</span> là bắt buộc. Hồ sơ được gửi đến Hội để xét duyệt.</p>
+      <p className="register-draft-note" id="register-draft-note">Các trường có dấu <span aria-hidden="true">*</span> là bắt buộc. {registrationPrivacyNotice}{registration.avatar && " Ảnh Zalo bạn đã chia sẻ sẽ được gửi kèm hồ sơ."}</p>
+      <details className="privacy-summary privacy-sections">
+        <summary>Chính sách quyền riêng tư</summary>
+        {privacySections.map(({ title, text }) => (
+          <section key={title}>
+            <h2>{title}</h2>
+            <p>{text}</p>
+          </section>
+        ))}
+      </details>
       <button className="register-submit" type="submit" disabled={!valid || imageBusy || submitting || submitted} aria-describedby="register-draft-note">{submitting ? "Đang gửi…" : submitted ? "Đã gửi đăng ký" : "Gửi đăng ký"}</button>
       {status && <p className={`registration-result ${hasError ? "is-error" : ""}`} role="status">{status}</p>}
     </form>

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import PageToolbar from "@/components/shared/page-toolbar";
 import ArticleImage from "@/components/shared/article-image";
 import { formatMoney, formatDate } from "@/components/shared/format";
+import { externalWebLink } from "@/services/web-links";
 import type { PartnersController } from "@/components/sponsorships/use-partners";
 import "@/components/sponsorships/partners.scss";
 export interface PartnerDetailProps {
@@ -15,6 +16,7 @@ export default function PartnerDetail({
   contributionId,
 }: PartnerDetailProps) {
   const p = c.detail;
+  const website = externalWebLink(p?.website);
   const history = p?.contributions || [];
   const items =
     p?.selectedContribution &&
@@ -102,12 +104,7 @@ export default function PartnerDetail({
                   <p className="partner-prose">{item.description}</p>
                   <div className="partner-evidence">
                     {item.images.map((src) => (
-                      <a href={src} key={src} target="_blank" rel="noreferrer">
-                        <ArticleImage
-                          src={src}
-                          alt={"Ảnh công khai: " + item.title}
-                        />
-                      </a>
+                      <ArticleImage key={src} src={src} alt={"Ảnh công khai: " + item.title} />
                     ))}
                   </div>
                 </article>
@@ -117,8 +114,8 @@ export default function PartnerDetail({
               <summary>Thông tin về đơn vị</summary>
               <p className="partner-prose">{p.description}</p>
               {p.address && <p>Địa chỉ: {p.address}</p>}
-              {p.website && (
-                <a href={p.website} target="_blank" rel="noreferrer">
+              {website && (
+                <a href={website} target="_blank" rel="noreferrer">
                   Website doanh nghiệp ↗
                 </a>
               )}

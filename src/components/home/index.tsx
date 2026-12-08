@@ -11,6 +11,7 @@ import type { AppData, ContentCategory, UtilityId } from "@/datas/types";
 
 interface HomeProps {
   data: AppData;
+  onOpenRegistration: () => void;
   onOpenMemberDirectory: (scope: MemberDirectoryScope) => void;
   onOpenContent: (category: ContentCategory) => void;
   onOpenUtility: (id: UtilityId) => void;
@@ -20,7 +21,7 @@ interface HomeProps {
   onChangeCategory: (category: ContentCategory) => void;
 }
 
-export default function Home({ data, onOpenMemberDirectory, onOpenContent, onOpenUtility, onOpenWardMiniApp, onOpenArticle, contentCategory, onChangeCategory }: HomeProps) {
+export default function Home({ data, onOpenRegistration, onOpenMemberDirectory, onOpenContent, onOpenUtility, onOpenWardMiniApp, onOpenArticle, contentCategory, onChangeCategory }: HomeProps) {
   const [showOaNotice, setShowOaNotice] = useState(false);
 
   return (
@@ -30,8 +31,9 @@ export default function Home({ data, onOpenMemberDirectory, onOpenContent, onOpe
         <Banner banners={data.banners} />
       </div>
       <main className="home-content">
-        <FollowCard association={data.association} onFollow={() => setShowOaNotice((current) => !current)} />
-        {showOaNotice && <p className="oa-notice" role="status">{data.association.oaNotice}</p>}
+        {data.isDemo && <FollowCard association={data.association} onFollow={() => setShowOaNotice((current) => !current)} />}
+        {data.isDemo && showOaNotice && <p className="oa-notice" role="status">{data.association.oaNotice}</p>}
+        <button className="primary-button home-register-button" type="button" onClick={onOpenRegistration}>Đăng ký hội viên</button>
         <Utilities utilities={data.utilities} onSelect={(index) => {
           const { id } = data.utilities[index];
           if (id === "tan-son-ward") onOpenWardMiniApp();

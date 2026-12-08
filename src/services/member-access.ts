@@ -32,12 +32,12 @@ export async function saveZaloSdkProfile() {
   try {
     const { authSetting } = await getSetting({});
     const granted = authSetting["scope.userInfo"] ? authSetting : await authorize({ scopes: ["scope.userInfo"] });
-    if (!granted["scope.userInfo"]) throw new Error("Bạn cần cho phép chia sẻ tên và ảnh đại diện Zalo để tiếp tục.");
+    if (!granted["scope.userInfo"]) throw new Error("Bạn chưa chia sẻ tên và ảnh đại diện Zalo.");
     profile = (await getUserInfo({ autoRequestPermission: false })).userInfo;
     if (!profile.id || !profile.name?.trim()) throw new Error("Zalo chưa trả tên và ảnh đại diện. Vui lòng thử lại.");
   } catch (error) {
-    if (error instanceof Error && /^(Bạn cần|Zalo chưa)/.test(error.message)) throw error;
-    throw new Error("Chưa được cấp quyền Zalo. Vui lòng mở mini app trong Zalo và chọn Cho phép để tiếp tục.");
+    if (error instanceof Error && /^(Bạn chưa|Zalo chưa)/.test(error.message)) throw error;
+    throw new Error("Chưa lấy được tên và ảnh Zalo. Kiểm tra quyền chia sẻ trong Zalo nếu bạn muốn dùng tính năng này.");
   }
   const identity = (await apiRequest<ApiData<MemberIdentity>>("public/zalo-profiles", {
     method: "POST",

@@ -13,14 +13,11 @@ interface BottomNavigationProps {
 export default function BottomNavigation({ activeTab, onChange, unreadCount = 0 }: BottomNavigationProps) {
   return (
     <nav className="bottom-navigation" aria-label="Điều hướng chính">
-      <svg className="nav-curve" viewBox="0 0 120 78" aria-hidden="true">
-        <path d="M0 0C17 0 17 8 23 23C36 55 84 55 97 23C103 8 103 0 120 0V78H0Z" />
-      </svg>
       {navigationItems.map(({ id, label, icon }) => (
         <button
           key={id}
           type="button"
-          className={`nav-item ${id === "home" ? "nav-home" : ""} ${activeTab === id ? "is-active" : ""}`}
+          className={`nav-item ${activeTab === id ? "is-active" : ""}`}
           aria-current={activeTab === id ? "page" : undefined}
           aria-label={label}
           aria-describedby={id === "notifications" && unreadCount > 0 ? "notification-nav-count" : undefined}

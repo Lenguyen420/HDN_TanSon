@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getFeeProofImage, type FeePayment } from "@/services/membership-fees";
+import { externalWebLink } from "@/services/web-links";
 export default function FeeProofPreview({ payment }: { payment: FeePayment }) {
   const [open, setOpen] = useState(false),
     [image, setImage] = useState(""),
@@ -20,12 +21,14 @@ export default function FeeProofPreview({ payment }: { payment: FeePayment }) {
     };
   }, [open, managed, payment.id]);
   if (!payment.proofUrl) return null;
-  if (!managed)
-    return (
-      <a href={payment.proofUrl} target="_blank" rel="noreferrer">
+  if (!managed) {
+    const legacyLink = externalWebLink(payment.proofUrl);
+    return legacyLink ? (
+      <a href={legacyLink} target="_blank" rel="noreferrer">
         Xem minh chứng đã gửi
       </a>
-    );
+    ) : <p>Liên hệ Ban thư ký để xem minh chứng đã gửi.</p>;
+  }
   return (
     <div>
       <button type="button" onClick={() => setOpen((v) => !v)}>

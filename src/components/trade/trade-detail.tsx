@@ -13,6 +13,7 @@ import TradeComments from "./trade-comments";
 import TradeIcon from "./trade-icon";
 import TradeContactLink from "./trade-contact-link";
 import { tradeContactHref } from "@/services/trade-contact";
+import { externalWebLink } from "@/services/web-links";
 import { tradeCategoryLabel } from "@/services/trade-types";
 export default function TradeDetail({
   id,
@@ -68,6 +69,7 @@ export default function TradeDetail({
       </div>
     );
   if (!post) return <p role="status">Đang tải tin giao thương…</p>;
+  const mapsUrl = externalWebLink(post.googleMapsUrl);
   const mine = actor?.id === post.ownerId;
   const interaction = (type: string) =>
     tradeRequest("trade-posts/" + post.id + "/interactions", "POST", {
@@ -289,9 +291,9 @@ export default function TradeDetail({
             <p>Có thể thỏa thuận giao nhận trong khu vực.</p>
           </div>
         </div>
-        {post.googleMapsUrl && (
+        {mapsUrl && (
           <a
-            href={post.googleMapsUrl}
+            href={mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
           >

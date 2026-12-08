@@ -1,2 +1,6 @@
 import Policies from "@/components/policies";
-export default function PoliciesPage({onBack}: {onBack: () => void}) { return <Policies onBack={onBack}/>; }
+import type { ComponentProps } from "react";
+
+export default function PoliciesPage(props: ComponentProps<typeof Policies>) {
+  return <Policies {...props} />;
+}

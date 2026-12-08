@@ -5,7 +5,7 @@ import type { UtilityPageData } from "@/datas/types";
 
 interface SupportLinksProps { contact: UtilityPageData["contact"]; onMessage: (message: string) => void; }
 export default function SupportLinks({ contact, onMessage }: SupportLinksProps) {
-  const zaloUrl = contact.zaloUrl;
+  const zaloUrl = /^https:\/\/zalo\.me\/[\w/+.-]+\/?$/i.test(contact.zaloUrl || "") ? contact.zaloUrl : null;
   const zaloNumber = zaloUrl?.match(/^https:\/\/zalo\.me\/(0\d{9})\/?$/i)?.[1];
   const openZalo = async (event: MouseEvent<HTMLAnchorElement>) => {
     if (!zaloUrl || !isZaloMiniApp()) return;
@@ -17,7 +17,6 @@ export default function SupportLinks({ contact, onMessage }: SupportLinksProps) 
       onMessage(zaloNumber
         ? "Chưa mở được Zalo. Bạn có thể tìm số " + zaloNumber + " trong ứng dụng Zalo."
         : "Chưa mở được kênh Zalo. Vui lòng thử lại.");
-      window.location.assign(zaloUrl);
     }
   };
   const chatIcon = <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.8L3 21l1.5-4.5A9 9 0 1 1 21 11.5Z" /><path d="M8 9h8M8 13h5" /></svg>;

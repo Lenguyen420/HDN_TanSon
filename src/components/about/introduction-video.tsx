@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { introductionVideoSource } from "@/services/introduction-video";
+import { externalWebLinksEnabled } from "@/services/web-links";
 
 function VideoPlayer({
   source,
@@ -36,15 +37,14 @@ function VideoPlayer({
       <figcaption>Video giới thiệu Hội Doanh nghiệp Phường Tân Sơn</figcaption>
       {failed && (
         <p role="status">
-          Chưa phát được video. Vui lòng kiểm tra kết nối hoặc{" "}
-          <a
+          Chưa phát được video. Vui lòng kiểm tra kết nối và thử lại.
+          {externalWebLinksEnabled && <a
             href={source.originalUrl}
             target="_blank"
             rel="noopener noreferrer"
           >
-            mở video tại đây
-          </a>
-          .
+            Mở video
+          </a>}
         </p>
       )}
     </figure>
@@ -53,5 +53,6 @@ function VideoPlayer({
 
 export default function IntroductionVideo({ url }: { url?: string }) {
   const source = introductionVideoSource(url);
-  return source ? <VideoPlayer key={source.url} source={source} /> : null;
+  if (!source || (source.kind === "youtube" && !externalWebLinksEnabled)) return null;
+  return <VideoPlayer key={source.url} source={source} />;
 }

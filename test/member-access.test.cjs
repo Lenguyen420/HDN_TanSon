@@ -44,9 +44,9 @@ test("consented SDK profiles are saved without identity verification", async (t)
   await t.test("denial and unavailable SDK never write a profile", async () => {
     global.fetch = () => { throw Error("Unexpected write"); };
     global.sdkDenied = true;
-    await assert.rejects(service.saveZaloSdkProfile(), /Bạn cần cho phép/); delete global.sdkDenied;
+    await assert.rejects(service.saveZaloSdkProfile(), /Bạn chưa chia sẻ/); delete global.sdkDenied;
     global.sdkFailure = true;
-    await assert.rejects(service.saveZaloSdkProfile(), /mở mini app trong Zalo/); delete global.sdkFailure;
+    await assert.rejects(service.saveZaloSdkProfile(), /Kiểm tra quyền chia sẻ/); delete global.sdkFailure;
   });
   await t.test("database failure does not claim the profile was saved", async () => {
     global.fetch = async () => new Response(JSON.stringify({message: "Database unavailable"}), {status: 503});
