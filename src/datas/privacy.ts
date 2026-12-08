@@ -7,7 +7,7 @@ export const privacySections = [
   },
   {
     title: "Thông tin từ Zalo",
-    text: "Khi bạn chọn chia sẻ hồ sơ và cấp quyền trên Zalo, ứng dụng gửi ID, tên hiển thị và ảnh đại diện đến hệ thống của Hội. Ảnh có thể được dùng cho hồ sơ hội viên chưa có ảnh và xuất hiện trong danh bạ. Bạn có thể xem nội dung công khai và gửi đăng ký bằng thông tin tự nhập.",
+    text: "Khi bạn mở Cá nhân hoặc Đăng kí và cấp quyền trên Zalo, ứng dụng gửi ID, tên hiển thị và ảnh đại diện đến hệ thống của Hội. Ảnh có thể được dùng cho hồ sơ hội viên chưa có ảnh và xuất hiện trong danh bạ. Bạn có thể xem nội dung công khai mà không cần chia sẻ hồ sơ Zalo.",
   },
   {
     title: "Sự kiện và hội phí",

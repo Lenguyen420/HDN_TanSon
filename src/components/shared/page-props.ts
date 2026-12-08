@@ -21,15 +21,7 @@ export type MemberDirectoryScope = "all" | "board";
 export interface MembersPageProps extends TabPageProps {
   scope?: MemberDirectoryScope;
 }
-export interface ProfilePageProps extends TabPageProps {
-  onEdit: () => void;
-  onSupport: (action: "contact" | "about" | "policies") => void;
-  saveMessage?: string;
-  onShareZaloProfile?: () => Promise<void>;
-  zaloProfilePending?: boolean;
-  zaloProfileError?: string;
-  zaloProfileMessage?: string;
-}
+export interface ProfilePageProps extends TabPageProps { onEdit: () => void; onSupport: (action: "contact" | "about" | "policies") => void; saveMessage?: string; }
 export interface ProfileEditPageProps extends TabPageProps { onSave: (edits: ProfileEdits) => void | Promise<void>; }
 export interface NotificationsPageProps extends TabPageProps {
   onOpenNotification: (id: string) => void;

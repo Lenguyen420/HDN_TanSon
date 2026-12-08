@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { build } = require("esbuild");
-test("public navigation and optional Zalo profile sharing", async (t) => {
+test("protected tab navigation waits for consent and database save", async (t) => {
   const {outputFiles} = await build({
     entryPoints: ["src/components/app-shell.tsx"], bundle: true, write: false, platform: "node", format: "esm", jsx: "automatic",
     plugins: [{name: "navigation-harness", setup(build) {
@@ -54,8 +54,6 @@ test("public navigation and optional Zalo profile sharing", async (t) => {
     return null;
   }
   const nav = () => find(render(), node => node.type === "@/components/bottom-navigation").props;
-  const profile = () => find(render(), node => node.type === "@/pages/profile/profile").props;
-  const openRegistration = () => find(render(), node => node.type === "@/pages/home/home").props.onOpenRegistration();
   t.after(() => { delete global.navigationHarness; });
   await t.test("public notifications open without OA or Zalo authentication", async () => {
     reset(); let calls = 0;
@@ -125,51 +123,33 @@ test("public navigation and optional Zalo profile sharing", async (t) => {
     global.navigationHarness.authenticate = async () => { calls++; throw Error("Zalo unavailable on web"); };
     await nav().onChange("profile");
     assert.equal(nav().activeTab, "profile");
-    assert.equal(profile().onShareZaloProfile, undefined);
-    await nav().onChange("home");
-    openRegistration();
+    await nav().onChange("register");
     assert.equal(nav().activeTab, "register");
     assert.equal(calls, 0);
   });
-  await t.test("profile and registration open without an SDK call, even when sharing is enabled", async () => {
-    reset();
-    let calls = 0;
-    global.navigationHarness.authenticate = async () => { calls++; throw Error("Unexpected profile request"); };
-    nav().onChange("profile");
-    assert.equal(nav().activeTab, "profile");
-    assert.equal(typeof profile().onShareZaloProfile, "function");
-    profile().onSupport("policies");
-    assert.ok(find(render(), node => node.type === "@/pages/policies/policies"));
-    nav().onChange("home");
-    openRegistration();
-    assert.equal(nav().activeTab, "register");
-    assert.equal(calls, 0);
-  });
-  await t.test("deduplicates explicit profile sharing and reuses the saved profile", async () => {
+  await t.test("deduplicates requests and reuses the saved profile for either tab", async () => {
     reset(); let resolve, calls = 0;
     global.navigationHarness.authenticate = () => { calls++; return new Promise(r => {resolve = r;}); };
-    nav().onChange("profile");
-    const pending = profile().onShareZaloProfile();
+    const pending = nav().onChange("profile");
     assert.equal(calls, 1);
-    assert.equal(nav().activeTab, "profile");
-    await profile().onShareZaloProfile();
+    assert.equal(nav().activeTab, "home");
+    await nav().onChange("register");
     assert.equal(calls, 1);
     resolve(saved()); await pending;
     assert.equal(nav().activeTab, "profile");
-    assert.equal(profile().data.zaloUser.name, "Tên đã lưu");
-    await profile().onShareZaloProfile();
-    assert.equal(calls, 1);
+    await nav().onChange("register");
+    assert.equal(nav().activeTab, "register"); assert.equal(calls, 1);
   });
   await t.test("refusal or database failure keeps the current page and allows retry", async () => {
-    reset();
-    global.navigationHarness.authenticate = async () => { throw Error("Không lưu được thông tin"); };
-    nav().onChange("profile");
-    await profile().onShareZaloProfile();
-    assert.equal(nav().activeTab, "profile");
-    assert.equal(profile().zaloProfileError, "Không lưu được thông tin");
-    global.navigationHarness.authenticate = async () => saved();
-    await profile().onShareZaloProfile();
-    assert.equal(profile().data.zaloUser.name, "Tên đã lưu");
+    for (const tab of ["profile", "register"]) {
+      reset();
+      global.navigationHarness.authenticate = async () => { throw Error("Không lưu được thông tin"); };
+      await nav().onChange(tab);
+      assert.equal(nav().activeTab, "home");
+      assert.ok(find(render(), node => node.props?.role === "alert"));
+      global.navigationHarness.authenticate = async () => saved();
+      await nav().onChange(tab); assert.equal(nav().activeTab, tab);
+    }
   });
   await t.test("private profile without avatar preserves the public directory portrait", async () => {
     reset();
@@ -182,8 +162,7 @@ test("public navigation and optional Zalo profile sharing", async (t) => {
   await t.test("a late consent result does not override a newer navigation", async () => {
     reset(); let resolve;
     global.navigationHarness.authenticate = () => new Promise(r => {resolve = r;});
-    nav().onChange("profile");
-    const pending = profile().onShareZaloProfile();
+    const pending = nav().onChange("profile");
     await nav().onChange("notifications");
     resolve(saved()); await pending;
     assert.equal(nav().activeTab, "notifications");

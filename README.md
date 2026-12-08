@@ -19,7 +19,7 @@ Các lời gọi API nằm trong `src/services/`; `AppShell` tải dữ liệu q
 
 Tên Hội, logo và slogan giữ theo cấu hình thương hiệu trong `src/datas/association.ts`. Danh sách rỗng từ backend được hiển thị rỗng; lỗi kết nối có nút thử lại, không tự thay bằng dữ liệu mẫu.
 
-Mini App mở tất cả các màn hình mà không yêu cầu xác thực hoặc cấp quyền Zalo. Danh bạ và Ban chấp hành lấy từ GET `/public/members`, gồm các hội viên đang hoạt động và thông tin tên, doanh nghiệp, chức danh, vai trò. Không tự chọn một hội viên làm người đang sử dụng; tab Cá nhân hiển thị trạng thái khách khi chưa có hồ sơ. Các màn hình hội phí, lịch sử tham gia và tài trợ vẫn mở được, nhưng chưa có dữ liệu thật từ backend.
+Trang chủ, Hội viên và Thông báo công khai mở mà không yêu cầu cấp quyền Zalo. Danh bạ và Ban chấp hành lấy từ GET `/public/members`, gồm các hội viên đang hoạt động và thông tin tên, doanh nghiệp, chức danh, vai trò. Hồ sơ trong Cá nhân lấy thông tin từ Zalo và kết quả đăng ký có mã theo dõi trên thiết bị.
 
 Đăng ký hội viên gửi trực tiếp tới POST `/public/registrations`. API quản trị và API hồ sơ cá nhân vẫn yêu cầu xác thực riêng. Trạng thái đọc thông báo được lưu trên thiết bị. Khi triển khai thay đổi này, deploy backend có `/public/members` trước frontend.
 
@@ -106,9 +106,9 @@ Bản build đo được: JS chính giảm từ khoảng 2.150 KB (gzip 1.470 KB
 
 ## Lưu tên và ảnh Zalo SDK
 
-Trong Cá nhân, nút **Chia sẻ tên và ảnh Zalo** giải thích dữ liệu được dùng trước khi kiểm tra quyền `scope.userInfo`. Sau khi người dùng đồng ý, `getUserInfo` lấy ID, tên và ảnh, rồi gửi đến `POST /api/v1/public/zalo-profiles`. Khách có thể mở Cá nhân, chính sách và đăng ký hội viên từ Trang chủ.
+Khi người dùng bấm **Cá nhân** hoặc **Đăng kí** ở thanh dưới, ứng dụng kiểm tra quyền `scope.userInfo` và mở hộp thoại Zalo nếu cần. Sau khi người dùng đồng ý, `getUserInfo` lấy ID, tên và ảnh, rồi gửi đến `POST /api/v1/public/zalo-profiles`. Ứng dụng mở tab sau khi máy chủ lưu thành công và dùng lại thông tin đã lưu trong phiên.
 
-Backend lưu hồ sơ SDK vào `zalo_sdk_profiles` với `verificationStatus=unverified`. Các thao tác giao thương cần xác thực sử dụng phiên riêng. Nếu người dùng từ chối quyền hoặc API lưu hồ sơ gặp lỗi, thông báo xuất hiện trong Cá nhân và biểu mẫu Đăng ký vẫn mở được từ Trang chủ.
+Backend lưu hồ sơ SDK vào `zalo_sdk_profiles` với `verificationStatus=unverified`. Các thao tác giao thương cần xác thực sử dụng phiên riêng. Nếu người dùng từ chối quyền hoặc API lưu hồ sơ gặp lỗi, ứng dụng giữ màn hình hiện tại và hiển thị thông báo.
 
 Luồng này hoạt động với backend Vercel, không cần chuyển VPS hoặc App Secret. Deploy lại backend trước, sau đó build/deploy Mini App. Cần thử cấp quyền thật trên Zalo ở thiết bị; trình duyệt chỉ dùng để kiểm tra giao diện.
 
@@ -136,7 +136,7 @@ Trang Cá nhân có Liên hệ hỗ trợ, Về chúng tôi và Điều khoản 
 Không chỉnh sửa mã hội viên, ngày gia nhập, trạng thái xét duyệt hoặc vai trò. Quyền sửa bằng mã theo dõi đã lưu trên thiết bị, không dùng ID Zalo tự khai báo. Deploy lại backend và Mini App trước khi dùng API mới.
 
 
-Ảnh Ban chấp hành và Hội viên dùng chung MemberPhoto, hỗ trợ URL ảnh tuyệt đối và uploads/... từ backend. Ảnh Zalo đã chia sẻ có thể được gửi kèm khi đăng ký và chép sang hội viên khi admin duyệt. Hồ sơ cũ thiếu ảnh có thể đồng bộ sau khi người dùng chọn chia sẻ ảnh trong Cá nhân và thiết bị có mã theo dõi hồ sơ. Nếu hồ sơ cũ không có mã theo dõi, admin cần bổ sung URL ảnh đại diện.
+Ảnh Ban chấp hành và Hội viên dùng chung MemberPhoto, hỗ trợ URL ảnh tuyệt đối và uploads/... từ backend. Ảnh Zalo đã chia sẻ có thể được gửi kèm khi đăng ký và chép sang hội viên khi admin duyệt. Hồ sơ cũ thiếu ảnh có thể đồng bộ sau khi người dùng cấp quyền chia sẻ ảnh Zalo và thiết bị có mã theo dõi hồ sơ. Nếu hồ sơ cũ không có mã theo dõi, admin cần bổ sung URL ảnh đại diện.
 
 ## Luồng Sự kiện
 
@@ -157,7 +157,7 @@ Thông báo chỉ nằm trong ứng dụng, cập nhật khi đang mở hoặc k
 
 ## Tạm kiểm tra giao diện web
 
-`VITE_ENABLE_ZALO_AUTH=true` bật nút chia sẻ hồ sơ Zalo trong Cá nhân. `VITE_TRADE_PREVIEW=false` dùng luồng xác thực giao thương thật. Bản production dùng backend HTTPS trong `.env.production` và tắt các đích web bên ngoài theo mặc định. Chỉ đặt `VITE_ENABLE_EXTERNAL_WEB_LINKS=true` khi các đích web đã được Zalo chấp thuận. Sau khi đổi biến môi trường, build và deploy lại Mini App.
+`VITE_ENABLE_ZALO_AUTH=true` bật luồng cấp quyền Zalo khi bấm Cá nhân hoặc Đăng kí. `VITE_TRADE_PREVIEW=false` dùng luồng xác thực giao thương thật. Bản production dùng backend HTTPS trong `.env.production` và tắt các đích web bên ngoài theo mặc định. Chỉ đặt `VITE_ENABLE_EXTERNAL_WEB_LINKS=true` khi các đích web đã được Zalo chấp thuận. Sau khi đổi biến môi trường, build và deploy lại Mini App.
 
 ## Video giới thiệu
 

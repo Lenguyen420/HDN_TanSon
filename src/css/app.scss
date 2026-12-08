@@ -70,17 +70,31 @@ button:focus-visible, input:focus-visible { outline: 3px solid #7cabff; outline-
   width: 100%;
   max-width: 600px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   min-height: calc(78px + env(safe-area-inset-bottom, 0px));
   padding: 0 8px calc(12px + env(safe-area-inset-bottom, 0px));
-  border-radius: 20px 20px 0 0;
-  background: var(--nav-surface);
+  isolation: isolate;
 }
+/* Khoét nền thật để tạo đường cong lõm ôm nút Trang chủ. */
+.bottom-navigation::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 20px 20px 0 0;
+  /* Chồng 2px với SVG để tránh khe hở do làm tròn pixel trên WebView. */
+  background: linear-gradient(to right, var(--nav-surface) calc(50% - 58px), transparent calc(50% - 58px), transparent calc(50% + 58px), var(--nav-surface) calc(50% + 58px));
+}
+.nav-curve { position: absolute; z-index: -1; top: 0; left: 50%; transform: translateX(-50%); width: 120px; height: 78px; fill: var(--nav-surface); pointer-events: none; }
+.bottom-navigation::after { content: ''; position: absolute; z-index: -1; top: 76px; bottom: 0; left: calc(50% - 60px); width: 120px; background: var(--nav-surface); }
 .nav-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0 0; background: transparent; color: #657080; font-size: 12px; line-height: 1.4; font-weight: 500; }
 .nav-icon { display: grid; place-items: center; height: 25px; }
 .nav-icon svg { width: 25px; height: 25px; stroke-width: 1.6; }
 .nav-item.is-active { color: #244bb6; font-weight: 650; }
-.home-register-button { margin-top: 16px; }
+.nav-home { padding-top: 0; gap: 8px; }
+.nav-home .nav-icon { position: relative; margin-top: -35px; width: 70px; height: 70px; border: 5px solid var(--nav-surface); border-radius: 50%; background: linear-gradient(135deg, #3465d9, #2545b2); box-shadow: 0 5px 12px #22365c20; color: white; }
+.nav-home.is-active .nav-icon { background: linear-gradient(135deg, #3465d9, #2545b2); }
+.nav-home .nav-icon svg { width: 29px; height: 29px; }
 .privacy-summary { margin: 12px 0; line-height: 1.6; }
 .privacy-summary summary { min-height: 44px; padding: 10px 0; color: #244bb6; cursor: pointer; }
 .privacy-sections h2 { margin: 16px 0 6px; font-weight: 700; color: #24478e; }
