@@ -41,7 +41,7 @@ export async function saveZaloSdkProfile() {
   }
   const identity = (await apiRequest<ApiData<MemberIdentity>>("public/zalo-profiles", {
     method: "POST",
-    body: JSON.stringify({ zaloUserId: profile.id, name: profile.name.trim(), avatar: profile.avatar || "" }),
+    body: JSON.stringify({ miniAppId: "629753398902689039", zaloUserId: profile.id, name: profile.name.trim(), avatar: profile.avatar || "" }),
   })).data;
   if (identity.verificationStatus !== "unverified" || !identity.user?.id || !identity.user.name)
     throw new Error("Chưa lưu được thông tin Zalo. Vui lòng thử lại.");

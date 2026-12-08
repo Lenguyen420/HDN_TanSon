@@ -28,7 +28,7 @@ test("consented SDK profiles are saved without identity verification", async (t)
       assert.equal(url, "https://behdntanson.vercel.app/api/v1/public/zalo-profiles");
       assert.equal(options.headers.Authorization, undefined);
       const body = JSON.parse(options.body);
-      assert.deepEqual(body, {zaloUserId: "123456789", name: "Tên SDK", avatar: "https://example.com/avatar.jpg"});
+      assert.deepEqual(body, {miniAppId: "629753398902689039", zaloUserId: "123456789", name: "Tên SDK", avatar: "https://example.com/avatar.jpg"});
       return new Response(JSON.stringify({data: {verificationStatus: "unverified", linked: false, member: null, user: {id: body.zaloUserId, name: body.name, avatar: body.avatar, phone: null}}}));
     };
     const result = await service.saveZaloSdkProfile();
