@@ -1,8 +1,9 @@
 import PageToolbar from "@/components/shared/page-toolbar";
 import ContentCategories from "@/components/shared/content-categories";
-import ContentListItem from "@/components/shared/content-list-item";
-import { formatMoney, formatDate } from "@/components/shared/format";
+import { formatMoney } from "@/components/shared/format";
 import type { UtilityPageProps } from "@/components/shared/page-props";
+import { groupPartnersByTier } from "@/datas/partner-tiers";
+import PartnerCard from "./partner-card";
 import "./partners.scss";
 export default function Sponsorships({
   onBack,
@@ -11,6 +12,7 @@ export default function Sponsorships({
 }: UtilityPageProps) {
   if (!partners) return null;
   const c = partners;
+  const groups = groupPartnersByTier(c.rows).filter(({ rows }) => rows.length > 0);
   return (
     <main className="partners-page">
       <PageToolbar title="Đơn vị đồng hành" onBack={onBack} sticky />
@@ -63,57 +65,32 @@ export default function Sponsorships({
             Chưa có đơn vị đồng hành phù hợp.
           </div>
         )}
-        {!c.error && (
+        {!c.error && groups.length > 0 && (
           <section
             className="partner-list"
             aria-label="Danh sách đơn vị đồng hành"
           >
-            {c.rows.map((p) => (
-              <article key={p.id} className="surface-card partner-list-card">
-                <ContentListItem
-                  categoryTitle="Đơn vị đồng hành"
-                  article={{
-                    id: p.id,
-                    title: p.name,
-                    image: p.logo,
-                    topic: p.industry || "Đơn vị đồng hành",
-                    publishedAt: p.updatedAt?.slice(0, 10) || "",
-                    summary: `${formatMoney(p.totalAmount)} · ${p.contributionCount} lượt đóng góp · Xem chi tiết`,
-                    paragraphs: [],
-                  }}
-                  onSelect={() => onOpenPartner?.(p.id)}
-                />
-                <div className="partner-recent">
-                  <h3>Đã đóng góp</h3>
-                  {p.latestContributions?.length ? (
-                    <ul>
-                      {p.latestContributions.map((item) => (
-                        <li key={item.id}>
-                          <strong>{item.title}</strong>
-                          <span>
-                            {item.type === "money"
-                              ? formatMoney(item.amount || 0)
-                              : `${item.itemName} · Số lượng: ${item.quantity}`}
-                          </span>
-                          <small>{formatDate(item.contributionDate)}</small>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>
-                      {p.contributionCount
-                        ? "Mở lịch sử để xem các khoản đóng góp."
-                        : "Chưa có khoản đóng góp công khai."}
-                    </p>
-                  )}
-                  <button
-                    className="primary-button"
-                    onClick={() => onOpenPartner?.(p.id)}
-                  >
-                    Xem lịch sử đóng góp ({p.contributionCount}) →
-                  </button>
-                </div>
-              </article>
+            {groups.map(({ tier, title, rows }) => (
+              <section
+                key={tier}
+                className="partner-tier-group"
+                aria-labelledby={`partner-tier-${tier}`}
+              >
+                <h2
+                  id={`partner-tier-${tier}`}
+                  className="partner-tier-heading"
+                  data-tier={tier}
+                >
+                  {title}
+                </h2>
+                {rows.map((partner) => (
+                  <PartnerCard
+                    key={partner.id}
+                    partner={partner}
+                    onOpenPartner={onOpenPartner}
+                  />
+                ))}
+              </section>
             ))}
           </section>
         )}

@@ -88,4 +88,25 @@ test("partner list shows money and in-kind contributions and a visible history a
     },
   });
   assert.match(empty, /Chưa có khoản đóng góp công khai/);
+  const grouped = module.exports.render({
+    ...props,
+    partners: {
+      ...props.partners,
+      rows: [
+        rows[0],
+        { ...rows[0], id: "multiple", name: "Đơn vị hai hạng", tiers: ["silver", "bronze"] },
+        ...["bronze", "silver", "gold", "main"].map((tier) => ({
+          ...rows[0],
+          id: tier,
+          name: `Đơn vị ${tier}`,
+          tier,
+        })),
+      ],
+    },
+  });
+  assert.deepEqual(
+    [...grouped.matchAll(/<h2[^>]*data-tier="([^"]+)"/g)].map((match) => match[1]),
+    ["main", "gold", "silver", "bronze", "unranked"],
+  );
+  assert.equal([...grouped.matchAll(/>Đơn vị hai hạng</g)].length, 2);
 });

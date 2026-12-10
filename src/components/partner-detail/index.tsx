@@ -4,6 +4,7 @@ import ArticleImage from "@/components/shared/article-image";
 import { formatMoney, formatDate } from "@/components/shared/format";
 import { externalWebLink } from "@/services/web-links";
 import type { PartnersController } from "@/components/sponsorships/use-partners";
+import { getPartnerTiers, partnerTierLabels } from "@/datas/partner-tiers";
 import "@/components/sponsorships/partners.scss";
 export interface PartnerDetailProps {
   partners: PartnersController;
@@ -16,6 +17,7 @@ export default function PartnerDetail({
   contributionId,
 }: PartnerDetailProps) {
   const p = c.detail;
+  const tiers = p ? getPartnerTiers(p) : [];
   const website = externalWebLink(p?.website);
   const history = p?.contributions || [];
   const items =
@@ -55,6 +57,13 @@ export default function PartnerDetail({
                 className="partner-logo"
               />
               <h1>{p.name}</h1>
+              <div className="partner-tier-badges">
+                {(tiers.length ? tiers : (["unranked"] as const)).map((tier) => (
+                  <span className="partner-tier-badge" data-tier={tier} key={tier}>
+                    {partnerTierLabels[tier]}
+                  </span>
+                ))}
+              </div>
               {p.industry && (
                 <span className="content-topic">{p.industry}</span>
               )}

@@ -7,7 +7,7 @@ global.localStorage = { getItem: () => null };
 
 async function loadServices(mock = false) {
   const { outputFiles } = buildSync({
-    stdin: { contents: 'export * from "./src/services/introduction-video"; export * from "./src/services/api"; export * from "./src/services/content"; export * from "./src/services/association"; export * from "./src/services/registration";', resolveDir: process.cwd() },
+    stdin: { contents: 'export * from "./src/services/introduction-video"; export * from "./src/services/api"; export * from "./src/services/content"; export * from "./src/services/association"; export * from "./src/services/registration"; export * from "./src/services/partners";', resolveDir: process.cwd() },
     bundle: true, write: false, platform: "node", format: "esm",
     loader: { ".jpg": "dataurl", ".png": "dataurl", ".jpeg": "dataurl", ".svg": "dataurl", ".webp": "dataurl" },
     define: { "import.meta.env": JSON.stringify({ VITE_API_BASE_URL: "http://localhost:4000/api/v1/", VITE_USE_MOCK_DATA: String(mock) }) },
@@ -67,6 +67,45 @@ test("public API integration", async (t) => {
     };
     assert.equal((await services.getAllPublicItems("news")).length, 2);
     assert.match(urls[1], /page=2&limit=100$/);
+  });
+
+  await t.test("older partner APIs group every tier before paginating", async () => {
+    const rows = [
+      ...Array.from({ length: 100 }, (_, i) => ({ id: `silver-${i}`, tier: "silver" })),
+      { id: "multiple", tier: "silver", tiers: ["silver", "bronze"] },
+      { id: "main", tier: "main" },
+      { id: "gold", tier: "gold" },
+    ];
+    const summary = { totalPartners: rows.length };
+    const queries = [];
+    global.fetch = async (url) => {
+      const params = new URL(url).searchParams;
+      queries.push(params);
+      if (params.has("groupBy")) return reply({ message: "Invalid query" }, 400);
+      const page = Number(params.get("page"));
+      const limit = Number(params.get("limit"));
+      const start = (page - 1) * limit;
+      return reply({
+        data: rows.slice(start, start + limit),
+        pagination: { page, limit, total: rows.length },
+        summary,
+      });
+    };
+    const result = await services.getPartners("", "amount", 1);
+    assert.deepEqual(result.data.slice(0, 3).map((row) => row.id), [
+      "main",
+      "gold",
+      "silver-0",
+    ]);
+    assert.deepEqual(result.pagination, { page: 1, limit: 20, total: rows.length + 1 });
+    assert.deepEqual(result.summary, summary);
+    assert.equal(queries[0].get("groupBy"), "tier");
+    assert.deepEqual(queries.slice(1).map((query) => query.get("page")), ["1", "2"]);
+    const last = await services.getPartners("", "amount", 6);
+    assert.deepEqual(
+      last.data.filter((row) => row.id === "multiple").map((row) => row.displayTier),
+      ["silver", "bronze"],
+    );
   });
 
   await t.test("maps settings and published content without sample personal records", async () => {

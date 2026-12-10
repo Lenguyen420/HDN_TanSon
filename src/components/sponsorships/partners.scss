@@ -53,7 +53,42 @@
 }
 .partner-list {
   display: grid;
+  gap: 24px;
+}
+.partner-tier-group {
+  display: grid;
   gap: 12px;
+  min-width: 0;
+}
+.partner-tier-heading,
+.partner-tier-badge {
+  width: fit-content;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+.partner-tier-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.partner-tier-heading[data-tier="main"],
+.partner-tier-badge[data-tier="main"] {
+  background: #dbeafe;
+  color: #173d6a;
+}
+.partner-tier-heading[data-tier="gold"],
+.partner-tier-badge[data-tier="gold"] {
+  background: #fef3c7;
+  color: #854d0e;
+}
+.partner-tier-heading[data-tier="bronze"],
+.partner-tier-badge[data-tier="bronze"] {
+  background: #ffedd5;
+  color: #9a3412;
 }
 .partner-list .content-list-item {
   background: white;
