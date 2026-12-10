@@ -53,7 +53,7 @@ import { applyProfileEdits, readProfileEdits, saveProfileEdits } from "@/service
 import type { AppData, ContentCategory, NavigationTab, ProfileEdits, UtilityId } from "@/datas/types";
 import type { ArticlePageProps, ContentListPageProps, MemberDirectoryScope, UtilityPageProps } from "@/components/shared/page-props";
 
-import { saveZaloSdkProfile, type MemberIdentity } from "@/services/member-access";
+import { saveZaloSdkProfile, updateZaloSdkProfile, type MemberIdentity, type ZaloProfileChanges } from "@/services/member-access";
 
 import useRegistrationNotifications from "@/components/shared/use-registration-notifications";
 
@@ -69,7 +69,7 @@ type Screen =
   | { kind: "list"; category: ContentCategory }
   | { kind: "article"; category: ContentCategory; articleId: string }
   | { kind: "notification"; notificationId: string }
-  | { kind: "profile-edit" }
+  | { kind: "profile-edit"; zalo?: boolean }
   | { kind: "policies" };
 
 const utilityPages: Record<UtilityId, ComponentType<UtilityPageProps>> = {
@@ -128,7 +128,7 @@ export default function AppShell() {
     const personalized = zaloIdentity || application ? {
       ...sourceData,
       zaloUser: zaloIdentity?.user,
-      registration: {...sourceData.registration, avatar: zaloIdentity?.user?.avatar},
+      registration: {...sourceData.registration, avatar: zaloIdentity?.sdkAvatar ?? zaloIdentity?.user?.avatar},
       registrationProfile: application,
       members: member ? [...sourceData.members.filter((item) => item.id !== member.id), member] : sourceData.members,
       profile: member ? { memberId: member.id, memberCode: member.id, joinedAt: member.joinedAt || "", status: "Đang hoạt động" } : sourceData.profile,
@@ -138,7 +138,7 @@ export default function AppShell() {
   }, [sourceData, profileEdits, zaloIdentity, registrationProfiles, eventParticipations]);
   useEffect(() => {
     const target = (registrationProfiles || []).find((item) => item.status === "approved" && item.member) || registrationProfiles?.[0];
-    const avatar = zaloIdentity?.user?.avatar;
+    const avatar = zaloIdentity?.sdkAvatar ?? zaloIdentity?.user?.avatar;
     if (!target || !avatar || (target.avatar && (!target.member || target.member.avatar))) return;
     const key = target.id + ":" + avatar;
     if (avatarSyncAttempt.current === key) return;
@@ -328,6 +328,17 @@ export default function AppShell() {
     setProfileSaveMessage("Đã lưu thay đổi trên thiết bị. Thông tin chưa được gửi đến Hội.");
     goBack();
   };
+  const saveZaloProfile = async (changes: ZaloProfileChanges) => {
+    const user = zaloIdentity?.user;
+    if (!user || authExpiresAt <= Date.now()) throw new Error("Phiên đã hết hạn. Vui lòng mở lại tab Cá nhân.");
+    const attempt = navigationAttempt.current;
+    const updated = await updateZaloSdkProfile(user.id, changes);
+    setZaloIdentity((current) => current?.user?.id === updated.user?.id ? updated : current);
+    if (attempt === navigationAttempt.current) {
+      setProfileSaveMessage("Đã lưu hồ sơ cá nhân.");
+      goBack();
+    }
+  };
   const openContent = (category: ContentCategory) => openScreen({ kind: "list", category });
   const changeListCategory = (category: ContentCategory) => {
     pendingScroll.current = 0;
@@ -375,7 +386,7 @@ export default function AppShell() {
     if (screen?.kind === "member-directory") return <MembersPage key={screen.scope} data={data} scope={screen.scope} onBack={goBack} />;
     if (screen?.kind === "partner-detail") return <PartnerDetailPage partners={partners} contributionId={screen.contributionId} onBack={goBack} />;
     if (screen?.kind === "policies") return <PoliciesPage onBack={goBack} onContact={() => setContactOpen(true)} />;
-    if (screen?.kind === "profile-edit") return <ProfileEditPage data={data} onBack={goBack} onSave={savePersonalProfile} />;
+    if (screen?.kind === "profile-edit") return <ProfileEditPage data={data} onBack={goBack} onSave={savePersonalProfile} onSaveZalo={screen.zalo ? saveZaloProfile : undefined} />;
     if (screen?.kind === "notification") {
       const notification = notifications.find((notice) => notice.id === screen.notificationId);
       if (!notification) return <section className="surface-card empty-state"><p>Thông báo đang được cập nhật.</p><button type="button" className="primary-button" onClick={goBack}>Quay lại</button></section>;
@@ -405,7 +416,7 @@ export default function AppShell() {
       case "register": return <RegisterPage data={data} onBack={() => navigate("home")} />;
       case "members": return <MembersPage data={data} onBack={() => navigate("home")} />;
       case "notifications": return <NotificationsPage data={{ ...data, notifications }} onBack={() => navigate("home")} onOpenNotification={openNotification} onMarkAllRead={markAllNotificationsRead} storageMessage={[notificationStorageMessage, publicNoticeError, registrationNoticeError, eventUpdatesError, tradeNoticeError].filter(Boolean).join(" ")} />;
-      case "profile": return <ProfilePage onSupport={(action) => action === "policies" ? openScreen({kind:"policies"}) : openScreen({kind:"utility",id:action})} data={data} onBack={() => navigate("home")} onEdit={() => { setProfileSaveMessage(""); openScreen({ kind: "profile-edit" }); }} saveMessage={profileSaveMessage} />;
+      case "profile": return <ProfilePage onSupport={(action) => action === "policies" ? openScreen({kind:"policies"}) : openScreen({kind:"utility",id:action})} data={data} onBack={() => navigate("home")} onEdit={() => { setProfileSaveMessage(""); openScreen({ kind: "profile-edit" }); }} onEditZalo={data.zaloUser ? () => { setProfileSaveMessage(""); openScreen({ kind: "profile-edit", zalo: true }); } : undefined} saveMessage={profileSaveMessage} />;
       case "home": return <HomePage onOpenWardMiniApp={() => void openWardMiniApp()} data={data} onOpenMemberDirectory={openMemberDirectory} onOpenContent={openContent} onOpenUtility={(id) => openScreen({ kind: "utility", id })} onOpenArticle={openArticle} contentCategory={homeCategory} onChangeCategory={setHomeCategory} />;
     }
   };

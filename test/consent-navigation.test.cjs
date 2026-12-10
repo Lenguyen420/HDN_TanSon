@@ -33,7 +33,7 @@ test("protected tab navigation waits for consent and database save", async (t) =
         else if (path.endsWith("services/event-history")) contents = 'export const buildEventHistory = () => [];';
         else if (path.endsWith("services/mini-app")) contents = 'export const openTanSonMiniApp = async () => {};';
         else if (path.endsWith("services/event-workspace")) contents = 'export const getEventAttendance = async () => null; export const checkInEvent = async () => ({}); export const joinEvent = async () => ({}); export const openEventFile = async () => {};';
-        else if (path.endsWith("services/member-access")) contents = 'export const saveZaloSdkProfile = () => globalThis.navigationHarness.authenticate();';
+        else if (path.endsWith("services/member-access")) contents = 'export const saveZaloSdkProfile = () => globalThis.navigationHarness.authenticate(); export const updateZaloSdkProfile = (...args) => globalThis.navigationHarness.updateProfile(...args);';
         else if (path.endsWith("services/registration-notifications")) contents = 'export const updateRegistrationProfile = async () => []; export const syncRegistrationAvatar = async () => [];';
         else if (path.endsWith("services/profile")) contents = 'export const readProfileEdits = () => null; export const applyProfileEdits = data => data; export const saveProfileEdits = () => {};';
         else if (path.endsWith("services/association")) contents = 'export const getAppData = async (options) => globalThis.navigationHarness.loadData?.(options) ?? globalThis.navigationHarness.data;';
@@ -150,6 +150,25 @@ test("protected tab navigation waits for consent and database save", async (t) =
       global.navigationHarness.authenticate = async () => saved();
       await nav().onChange(tab); assert.equal(nav().activeTab, tab);
     }
+  });
+  await t.test("saving an edit updates the personal display without replacing the registration avatar", async () => {
+    reset();
+    const harness = global.navigationHarness;
+    harness.authenticate = async () => ({ identity: { ...saved().identity, sdkAvatar: "original-avatar" } });
+    harness.updateProfile = async (id, changes) => {
+      assert.equal(id, "123");
+      assert.deepEqual(changes, { name: "Tên mới", avatar: "custom-avatar" });
+      return { user: { id, ...changes }, sdkAvatar: "original-avatar", member: null };
+    };
+    const profile = () => find(render(), node => node.type === "@/pages/profile/profile");
+    await nav().onChange("profile");
+    profile().props.onEditZalo();
+    const editor = find(render(), node => node.type === "@/pages/profile-edit/profile-edit");
+    await editor.props.onSaveZalo({ name: "Tên mới", avatar: "custom-avatar" });
+    assert.equal(profile().props.data.zaloUser.name, "Tên mới");
+    assert.equal(profile().props.data.zaloUser.avatar, "custom-avatar");
+    assert.equal(profile().props.data.registration.avatar, "original-avatar");
+    assert.match(profile().props.saveMessage, /Đã lưu/);
   });
   await t.test("private profile without avatar preserves the public directory portrait", async () => {
     reset();

@@ -42,3 +42,39 @@ export function applyProfileEdits(data: AppData, edits: ProfileEdits | null): Ap
     company: edits.company, jobTitle: edits.jobTitle, companyAddress: edits.companyAddress || null,
   }) };
 }
+
+export async function prepareProfileAvatar(file: File): Promise<string> {
+  if (!file.size || file.size > 10 * 1024 * 1024)
+    throw new Error("Vui lòng chọn ảnh có dung lượng tối đa 10 MB.");
+
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error("Đọc ảnh quá lâu. Vui lòng chọn lại.")), 15000);
+      image.onload = () => { window.clearTimeout(timer); resolve(); };
+      image.onerror = () => {
+        window.clearTimeout(timer);
+        reject(new Error("Không đọc được ảnh. Vui lòng chọn ảnh JPG, PNG hoặc WebP."));
+      };
+      image.src = url;
+    });
+    const side = Math.min(image.naturalWidth, image.naturalHeight);
+    if (!side) throw new Error("Ảnh không hợp lệ. Vui lòng chọn lại.");
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = Math.min(side, 384);
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Thiết bị không xử lý được ảnh đã chọn.");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+    const avatar = canvas.toDataURL("image/jpeg", 0.82);
+    if (!avatar.startsWith("data:image/jpeg;base64,") || avatar.length > 200000)
+      throw new Error("Không thể lưu ảnh này. Vui lòng chọn ảnh khác.");
+    return avatar;
+  } finally {
+    image.onload = null;
+    image.onerror = null;
+    URL.revokeObjectURL(url);
+  }
+}

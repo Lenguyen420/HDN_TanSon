@@ -2,6 +2,7 @@ import type { AppData, ContentArticle, ContentCategory, Notification, ProfileEdi
 import type { EventSection, EventResourceSection } from "@/datas/event-workspace";
 import type { AttendanceReceipt } from "@/services/event-workspace";
 import type { EventParticipation } from "@/services/event-workspace";
+import type { ZaloProfileChanges } from "@/services/member-access";
 export interface EventWorkspacePageProps {
   data: AppData;
   onBack: () => void;
@@ -21,8 +22,8 @@ export type MemberDirectoryScope = "all" | "board";
 export interface MembersPageProps extends TabPageProps {
   scope?: MemberDirectoryScope;
 }
-export interface ProfilePageProps extends TabPageProps { onEdit: () => void; onSupport: (action: "contact" | "about" | "policies") => void; saveMessage?: string; }
-export interface ProfileEditPageProps extends TabPageProps { onSave: (edits: ProfileEdits) => void | Promise<void>; }
+export interface ProfilePageProps extends TabPageProps { onEdit: () => void; onEditZalo?: () => void; onSupport: (action: "contact" | "about" | "policies") => void; saveMessage?: string; }
+export interface ProfileEditPageProps extends TabPageProps { onSave: (edits: ProfileEdits) => void | Promise<void>; onSaveZalo?: (changes: ZaloProfileChanges) => Promise<void>; }
 export interface NotificationsPageProps extends TabPageProps {
   onOpenNotification: (id: string) => void;
   onMarkAllRead: () => void;
