@@ -23,7 +23,7 @@ test("protected tab navigation waits for consent and database save", async (t) =
         else if (path.endsWith("shared/use-trade-notifications")) contents = 'export default () => ({notifications: globalThis.navigationHarness.tradeNotices || [], error: ""});';
         else if (path.endsWith("services/trade")) contents = 'export const tradeRequest = async () => ({});';
         else if (path.endsWith("shared/use-public-notifications")) contents = 'export default () => ({notifications: globalThis.navigationHarness.publicNotices || [], error: ""});';
-        else if (path.endsWith("shared/use-registration-notifications")) contents = 'export default () => ({notifications: [], profiles: globalThis.navigationHarness.registrationProfiles || [], setProfiles: () => {}, error: ""});';
+        else if (path.endsWith("shared/use-registration-notifications")) contents = 'export default () => { const h = globalThis.navigationHarness; return {notifications: [], profiles: h.registrationProfiles || [], setProfiles: (value) => { h.registrationProfiles = typeof value === "function" ? value(h.registrationProfiles || []) : value; }, error: ""}; };';
         else if (path.endsWith("shared/use-event-updates")) contents = 'export default () => ({notifications: [], participations: [], setParticipations: () => {}, loading: false, error: ""});';
         else if (path.endsWith("fees/use-fees")) contents = 'export default (_enabled, initialDueId) => ({initialDueId});';
         else if (path.endsWith("sponsorships/use-partners")) contents = 'export default (_active, partnerId) => ({partnerId, setHistoryPage: () => {}});';
@@ -34,7 +34,7 @@ test("protected tab navigation waits for consent and database save", async (t) =
         else if (path.endsWith("services/mini-app")) contents = 'export const openTanSonMiniApp = async () => {};';
         else if (path.endsWith("services/event-workspace")) contents = 'export const getEventAttendance = async () => null; export const checkInEvent = async () => ({}); export const joinEvent = async () => ({}); export const openEventFile = async () => {};';
         else if (path.endsWith("services/member-access")) contents = 'export const saveZaloSdkProfile = () => globalThis.navigationHarness.authenticate(); export const updateZaloSdkProfile = (...args) => globalThis.navigationHarness.updateProfile(...args);';
-        else if (path.endsWith("services/registration-notifications")) contents = 'export const updateRegistrationProfile = async () => []; export const syncRegistrationAvatar = async () => [];';
+        else if (path.endsWith("services/registration-notifications")) contents = 'export const updateRegistrationProfile = async () => []; export const syncRegistrationAvatar = async () => []; export const registrationTokens = () => globalThis.navigationHarness.registrationTokens || []; export const getRegistrationUpdates = async () => ({ profiles: globalThis.navigationHarness.freshRegistrationProfiles || [] }); export const announceRegistrationSubmitted = () => {};';
         else if (path.endsWith("services/profile")) contents = 'export const readProfileEdits = () => null; export const applyProfileEdits = data => data; export const saveProfileEdits = () => {};';
         else if (path.endsWith("services/association")) contents = 'export const getAppData = async (options) => globalThis.navigationHarness.loadData?.(options) ?? globalThis.navigationHarness.data;';
         else if (path.endsWith("services/notifications")) contents = 'export const readNotificationState = () => ({}); export const saveNotificationState = () => true; export const mergeNotifications = (publicNotices, privateNotices) => [...privateNotices, ...publicNotices];';
@@ -176,6 +176,26 @@ test("protected tab navigation waits for consent and database save", async (t) =
     global.navigationHarness.registrationProfiles = [{id:"r1",status:"approved",member:{id:"m1",name:"Hội viên",company:"Công ty"}}];
     const home = find(render(), node => node.type === "@/pages/home/home");
     assert.equal(home.props.data.members.find(member => member.id === "m1").avatar, "https://example.com/member.jpg");
+  });
+  await t.test("a new personal portrait updates the linked member in the directory immediately", async () => {
+    reset();
+    const harness = global.navigationHarness;
+    const oldAvatar = "https://example.com/old.jpg";
+    const avatar = "https://example.com/new.jpg";
+    const member = { id: "m1", name: "Hội viên", avatar: oldAvatar, status: "active" };
+    harness.data.members = [member];
+    harness.registrationTokens = ["receipt"];
+    harness.freshRegistrationProfiles = [{ id: "r1", status: "approved", avatar: oldAvatar, member }];
+    harness.updateProfile = async (id, changes, registration) => {
+      assert.deepEqual(registration, { id: "r1", tokens: ["receipt"] });
+      return { user: { id, ...changes }, member: null, memberAvatar: { registrationId: "r1", memberId: "m1", avatar } };
+    };
+    await nav().onChange("profile");
+    find(render(), node => node.type === "@/pages/profile/profile").props.onEditZalo();
+    await find(render(), node => node.type === "@/pages/profile-edit/profile-edit").props.onSaveZalo({ avatar: "custom-avatar" });
+    await nav().onChange("members");
+    const directory = find(render(), node => node.type === "@/pages/members/members");
+    assert.equal(directory.props.data.members.find((item) => item.id === "m1").avatar, avatar);
   });
 
   await t.test("a late consent result does not override a newer navigation", async () => {

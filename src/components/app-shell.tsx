@@ -50,7 +50,7 @@ import { getAppData, type AppResource } from "@/services/association";
 import { readNotificationState, saveNotificationState, mergeNotifications } from "@/services/notifications";
 import type { NotificationReadState } from "@/services/notifications";
 import { applyProfileEdits, readProfileEdits, saveProfileEdits } from "@/services/profile";
-import type { AppData, ContentCategory, NavigationTab, ProfileEdits, UtilityId } from "@/datas/types";
+import type { AppData, ContentCategory, NavigationTab, ProfileEdits, RegistrationProfile, UtilityId } from "@/datas/types";
 import type { ArticlePageProps, ContentListPageProps, MemberDirectoryScope, UtilityPageProps } from "@/components/shared/page-props";
 
 import { saveZaloSdkProfile, updateZaloSdkProfile, type MemberIdentity, type ZaloProfileChanges } from "@/services/member-access";
@@ -58,7 +58,11 @@ import { saveZaloSdkProfile, updateZaloSdkProfile, type MemberIdentity, type Zal
 import useRegistrationNotifications from "@/components/shared/use-registration-notifications";
 
 import PoliciesPage from "@/pages/policies/policies";
-import { updateRegistrationProfile, syncRegistrationAvatar } from "@/services/registration-notifications";
+import { updateRegistrationProfile, syncRegistrationAvatar, getRegistrationUpdates, registrationTokens, announceRegistrationSubmitted } from "@/services/registration-notifications";
+
+function selectRegistrationProfile(profiles: RegistrationProfile[] = []) {
+  return profiles.find((profile) => profile.status === "approved" && profile.member) || profiles[0];
+}
 
 type Screen =
   | { kind: "member-directory"; scope: MemberDirectoryScope }
@@ -121,7 +125,7 @@ export default function AppShell() {
   const avatarSyncAttempt = useRef("");
   const data = useMemo(() => {
     if (!sourceData) return null;
-    const application = (registrationProfiles || []).find((item) => item.status === "approved" && item.member) || registrationProfiles?.[0];
+    const application = selectRegistrationProfile(registrationProfiles);
     const ownMember = application?.member || zaloIdentity?.member;
     const directoryMember = ownMember ? sourceData.members.find((item) => item.id === ownMember.id) : undefined;
     const member = ownMember ? { ...directoryMember, ...ownMember, avatar: ownMember.avatar || directoryMember?.avatar || application?.avatar || "" } : null;
@@ -137,7 +141,7 @@ export default function AppShell() {
     return { ...result, utilityPages: { ...result.utilityPages, activities: buildEventHistory(result.content.events.articles, eventParticipations) } };
   }, [sourceData, profileEdits, zaloIdentity, registrationProfiles, eventParticipations]);
   useEffect(() => {
-    const target = (registrationProfiles || []).find((item) => item.status === "approved" && item.member) || registrationProfiles?.[0];
+    const target = selectRegistrationProfile(registrationProfiles);
     const avatar = zaloIdentity?.sdkAvatar ?? zaloIdentity?.user?.avatar;
     if (!target || !avatar || (target.avatar && (!target.member || target.member.avatar))) return;
     const key = target.id + ":" + avatar;
@@ -332,10 +336,29 @@ export default function AppShell() {
     const user = zaloIdentity?.user;
     if (!user || authExpiresAt <= Date.now()) throw new Error("Phiên đã hết hạn. Vui lòng mở lại tab Cá nhân.");
     const attempt = navigationAttempt.current;
-    const updated = await updateZaloSdkProfile(user.id, changes);
+    const tokens = changes.avatar ? registrationTokens() : [];
+    let target = data?.registrationProfile;
+    if (tokens.length && !(target?.status === "approved" && target.member?.status === "active")) {
+      const { profiles } = await getRegistrationUpdates();
+      target = selectRegistrationProfile(profiles);
+      setRegistrationProfiles(profiles);
+    }
+    const memberRegistration = tokens.length && target?.status === "approved" && target.member?.status === "active"
+      ? { id: target.id, tokens }
+      : undefined;
+    const updated = await updateZaloSdkProfile(user.id, changes, memberRegistration);
     setZaloIdentity((current) => current?.user?.id === updated.user?.id ? updated : current);
+    const synced = updated.memberAvatar;
+    if (synced) {
+      setRegistrationProfiles((profiles) => profiles.map((profile) =>
+        profile.id === synced.registrationId && profile.member?.id === synced.memberId
+          ? { ...profile, avatar: synced.avatar, member: { ...profile.member, avatar: synced.avatar } }
+          : profile
+      ));
+      announceRegistrationSubmitted();
+    }
     if (attempt === navigationAttempt.current) {
-      setProfileSaveMessage("Đã lưu hồ sơ cá nhân.");
+      setProfileSaveMessage(synced ? "Đã lưu và cập nhật ảnh trong danh bạ Hội viên." : "Đã lưu hồ sơ cá nhân.");
       goBack();
     }
   };

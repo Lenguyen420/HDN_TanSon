@@ -1,5 +1,5 @@
 import type { Member } from "@/datas/types";
-import { apiRequest } from "./api";
+import { apiRequest, resolveApiImage } from "./api";
 import type { ApiData, ApiList } from "./api";
 
 export interface MemberIdentity {
@@ -9,6 +9,7 @@ export interface MemberIdentity {
   member: Member | null;
   user?: { id: string; name: string; avatar: string; phone: string | null };
   sdkAvatar?: string;
+  memberAvatar?: { registrationId: string; memberId: string; avatar: string };
   phoneNotice?: string;
 }
 
@@ -71,15 +72,28 @@ export interface ZaloProfileChanges {
   avatar?: string;
 }
 
-async function sendZaloProfile(method: "POST" | "PATCH", zaloUserId: string, fields: ZaloProfileChanges) {
+interface MemberRegistration {
+  id: string;
+  tokens: string[];
+}
+
+async function sendZaloProfile(method: "POST" | "PATCH", zaloUserId: string, fields: ZaloProfileChanges, memberRegistration?: MemberRegistration) {
   const identity = (await apiRequest<ApiData<MemberIdentity>>("public/zalo-profiles/me", {
     method,
     headers: profileHeaders(),
-    body: JSON.stringify({ zaloUserId, ...fields }),
+    body: JSON.stringify({ zaloUserId, ...fields, memberRegistration }),
   })).data;
   if (identity.verificationStatus !== "unverified" || identity.user?.id !== zaloUserId || !identity.user.name)
     throw new Error("Chưa lưu được thông tin Zalo. Vui lòng thử lại.");
-  return { ...identity, linked: false, member: null };
+  const synced = identity.memberAvatar;
+  if (memberRegistration && (!synced?.memberId || synced.registrationId !== memberRegistration.id || !synced.avatar))
+    throw new Error("Chưa xác nhận được ảnh hội viên đã đồng bộ. Vui lòng thử lại.");
+  return {
+    ...identity,
+    linked: false,
+    member: null,
+    memberAvatar: synced ? { ...synced, avatar: resolveApiImage(synced.avatar) || synced.avatar } : undefined,
+  };
 }
 
 export async function saveZaloSdkProfile() {
@@ -88,8 +102,8 @@ export async function saveZaloSdkProfile() {
   return { identity, members: [] as Member[] };
 }
 
-export async function updateZaloSdkProfile(zaloUserId: string, changes: ZaloProfileChanges) {
+export async function updateZaloSdkProfile(zaloUserId: string, changes: ZaloProfileChanges, memberRegistration?: MemberRegistration) {
   const profile = await readZaloSdkProfile(false);
   if (profile.id !== zaloUserId) throw new Error("Tài khoản Zalo đã thay đổi. Vui lòng mở lại trang Cá nhân.");
-  return sendZaloProfile("PATCH", zaloUserId, changes);
+  return sendZaloProfile("PATCH", zaloUserId, changes, memberRegistration);
 }

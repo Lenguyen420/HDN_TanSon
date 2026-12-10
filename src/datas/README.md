@@ -20,6 +20,6 @@ Trường `topic` của bài viết là nhãn chủ đề dùng để tạo các
 
 Các hồ sơ, lịch sử và thông báo là dữ liệu minh họa, không phải thông tin chính thức. `isDemo: true` bật nhãn Dữ liệu mẫu trên giao diện.
 
-Trang Cá nhân có màn sửa riêng tại `pages/profile-edit/profile-edit.tsx`. Sau khi người dùng cấp quyền chia sẻ thông tin Zalo, `src/services/member-access.ts` gọi `POST public/zalo-profiles/me` để tải hồ sơ của thiết bị và `PATCH public/zalo-profiles/me` để lưu tên hiển thị hoặc ảnh đại diện mới. Hồ sơ đăng ký và hồ sơ hội viên dùng các luồng chỉnh sửa riêng.
+Trang Cá nhân có màn sửa riêng tại `pages/profile-edit/profile-edit.tsx`. Sau khi người dùng cấp quyền chia sẻ thông tin Zalo, `src/services/member-access.ts` gọi `POST public/zalo-profiles/me` để tải hồ sơ của thiết bị và `PATCH public/zalo-profiles/me` để lưu tên hiển thị hoặc ảnh đại diện mới. Ảnh mới cũng xuất hiện trong danh bạ Hội viên nếu thiết bị có mã theo dõi của hồ sơ hội viên đang hoạt động.
 
 Khung ứng dụng `src/components/app-shell.tsx` gọi `getAppData()` trong `src/services/association.ts` và truyền dữ liệu xuống từng trang. Khi có backend, thay phần thân hàm bằng lời gọi API, chuẩn hóa response theo `AppData`, rồi đặt `isDemo: false`. Các component không cần đổi cách lấy dữ liệu.

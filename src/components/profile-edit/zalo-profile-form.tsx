@@ -74,6 +74,7 @@ export default function ZaloProfileForm({ user, onBack, onSave }: ZaloProfileFor
               }} />
             </div>
           </div>
+          {avatar && <p className="form-note">Ảnh mới sẽ hiển thị trong danh bạ Hội viên nếu thiết bị này đã liên kết với hồ sơ hội viên đang hoạt động.</p>}
           <div className="form-field">
             <label htmlFor="zalo-profile-name">Tên hiển thị</label>
             <input id="zalo-profile-name" autoComplete="name" required maxLength={150} disabled={saving} value={name} onChange={(event) => setName(event.target.value)} />
